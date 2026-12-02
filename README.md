@@ -1,6 +1,6 @@
 # Task Manager on Azure App Service
 
-A hands-on project for learning **Azure App Service** end to end. A small Java (Spring Boot) task manager app is deployed to App Service, then extended step by step to cover the platform's main features: CI/CD, deployment slots, managed identity, Key Vault, a managed database, authentication, monitoring, autoscaling, and networking.
+A hands-on project for learning **Azure App Service** end to end. A small Java (Spring Boot) task manager app is deployed to App Service, then extended step by step to cover the platform's main features: CI/CD, a managed database, passwordless access with managed identity, deployment slots, authentication, monitoring, autoscaling, and networking.
 
 Each step is documented in [`docs/`](docs/) with the concept, the exact Azure Portal settings, and screenshots.
 
@@ -23,7 +23,7 @@ flowchart LR
             db[(taskmanager-db<br/>free offer)]
         end
     end
-    app -- "SQL login from App Settings<br/>(replaced by Managed Identity in step 6)" --> db
+    app -- "Managed Identity<br/>no password" --> db
 ```
 
 Target state (after all phases):
@@ -37,7 +37,6 @@ flowchart LR
         staging[staging slot] -. swap .-> prod
         job[WebJob: reminders]
     end
-    prod -- Managed Identity --> kv[Key Vault]
     prod -- Managed Identity --> sql[(Azure SQL Database)]
     prod --> ai[Application Insights]
 ```
@@ -49,7 +48,8 @@ flowchart LR
 | Resource Group | `sallam-RG` | East US |
 | App Service Plan | `sallam-taskmanager-ASP` | Linux, Basic B1 (1 core, 1.75 GB RAM) |
 | Web App | `sallam-taskmanager-app` | Java 21, Java SE (embedded Tomcat) |
-| Managed Identity | Created by Deployment Center | Used by GitHub Actions to deploy (OIDC) |
+| Managed Identity (user-assigned) | Created by Deployment Center | Used by GitHub Actions to deploy (OIDC) |
+| Managed Identity (system-assigned) | On `sallam-taskmanager-app` | Used by the app to log in to Azure SQL |
 | SQL Server (logical) | `sallam-taskmanager-sql` | Central US. SQL + Entra authentication |
 | SQL Database | `taskmanager-db` | Free offer, General Purpose serverless, auto-pause at limit |
 
@@ -64,13 +64,14 @@ All resources are tagged `project: task manager`.
 | 3 | [Web App](docs/03-web-app.md) | Runtime stacks, default domain, basic auth | ✅ Done |
 | 4 | [CI/CD from GitHub](docs/04-cicd-github.md) | Deployment Center, GitHub Actions, OIDC identity | ✅ Done |
 | 5 | [Database](docs/05-database.md) | Azure SQL free offer, connection strings, app settings | ✅ Done |
-| 6 | Secrets without passwords | Managed Identity, Key Vault references | ⏳ Next |
-| 7 | Zero-downtime releases | Deployment slots, swap, slot settings | ⬜ |
+| 6 | [Passwordless database access](docs/06-managed-identity.md) | Managed Identity, control vs data plane, least privilege | ✅ Done |
+| 7 | Zero-downtime releases | Deployment slots, swap, slot settings | ⏳ Next |
 | 8 | Login | Easy Auth with Microsoft Entra ID | ⬜ |
 | 9 | Monitoring | Application Insights, Log stream, Health check | ⬜ |
 | 10 | Scaling | Scale up vs out, autoscale rules | ⬜ |
 | 11 | Background jobs | WebJobs | ⬜ |
 | 12 | Networking (optional) | VNet integration, private endpoints | ⬜ |
+| 13 | Secrets (optional) | Key Vault references, for secrets an identity can't replace | ⬜ |
 
 ## The application
 
@@ -91,7 +92,8 @@ A REST API for tasks plus a small web frontend, packaged as a single JAR.
 | Port | Listens on 8080 locally; App Service routes traffic to it automatically |
 | Logs | Written to stdout, visible in App Service **Log stream** |
 | State | Stored in Azure SQL, so the app is stateless |
-| Configuration | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` from App Settings. Without them the app uses an in-memory H2 database |
+| Configuration | `SPRING_DATASOURCE_URL` from App Settings, with `authentication=ActiveDirectoryManagedIdentity`. Without it the app uses an in-memory H2 database |
+| Identity | System-assigned managed identity, mapped to a database user with read, write and DDL roles |
 
 ### Run locally
 
