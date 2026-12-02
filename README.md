@@ -46,7 +46,7 @@ flowchart LR
 | Resource | Name | Notes |
 |---|---|---|
 | Resource Group | `sallam-RG` | East US |
-| App Service Plan | `sallam-taskmanager-ASP` | Linux, Basic B1 (1 core, 1.75 GB RAM) |
+| App Service Plan | `sallam-taskmanager-ASP` | Linux, Basic B1 (1 core, 1.75 GB RAM). Temporarily Premium v3 P0v3 for steps 7 and 10 |
 | Web App | `sallam-taskmanager-app` | Java 21, Java SE (embedded Tomcat) |
 | Managed Identity (user-assigned) | Created by Deployment Center | Used by GitHub Actions to deploy (OIDC) |
 | Managed Identity (system-assigned) | On `sallam-taskmanager-app` | Used by the app to log in to Azure SQL |
@@ -65,10 +65,10 @@ All resources are tagged `project: task manager`.
 | 4 | [CI/CD from GitHub](docs/04-cicd-github.md) | Deployment Center, GitHub Actions, OIDC identity | ✅ Done |
 | 5 | [Database](docs/05-database.md) | Azure SQL free offer, connection strings, app settings | ✅ Done |
 | 6 | [Passwordless database access](docs/06-managed-identity.md) | Managed Identity, control vs data plane, least privilege | ✅ Done |
-| 7 | Zero-downtime releases | Deployment slots, swap, slot settings | ⏳ Next |
-| 8 | Login | Easy Auth with Microsoft Entra ID | ⬜ |
+| 7 | [Zero-downtime releases](docs/07-deployment-slots.md) | Scale up, deployment slots, swap, rollback, incident response | ✅ Done |
+| 8 | Login | Easy Auth with Microsoft Entra ID | ⏳ Next |
 | 9 | Monitoring | Application Insights, Log stream, Health check | ⬜ |
-| 10 | Scaling | Scale up vs out, autoscale rules | ⬜ |
+| 10 | [Scaling](docs/10-scaling.md) | Scale out, load balancing, rule-based autoscale | ✅ Done (with step 7, while on Premium) |
 | 11 | Background jobs | WebJobs | ⬜ |
 | 12 | Networking (optional) | VNet integration, private endpoints | ⬜ |
 | 13 | Secrets (optional) | Key Vault references, for secrets an identity can't replace | ⬜ |
@@ -81,7 +81,7 @@ A REST API for tasks plus a small web frontend, packaged as a single JAR.
 |---|---|
 | `/` | Web frontend (served from `src/main/resources/static`) |
 | `/api/tasks` | REST API: `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` |
-| `/api/info` | Returns the App Service instance ID that served the request and the connected database |
+| `/api/info` | Returns the release number, the App Service instance ID that served the request, and the connected database |
 
 **What the app needs from the platform**
 
@@ -91,7 +91,8 @@ A REST API for tasks plus a small web frontend, packaged as a single JAR.
 | Runtime | Java 21, Java SE |
 | Port | Listens on 8080 locally; App Service routes traffic to it automatically |
 | Logs | Written to stdout, visible in App Service **Log stream** |
-| State | Stored in Azure SQL, so the app is stateless |
+| State | Stored in Azure SQL, so the app is stateless and scales out to any number of instances |
+| Release number | `app.release` in `application.properties`, shown in `/api/info` and the page footer |
 | Configuration | `SPRING_DATASOURCE_URL` from App Settings, with `authentication=ActiveDirectoryManagedIdentity`. Without it the app uses an in-memory H2 database |
 | Identity | System-assigned managed identity, mapped to a database user with read, write and DDL roles |
 

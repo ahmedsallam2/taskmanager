@@ -39,7 +39,9 @@ Portal → **App Service plans** → **+ Create**
 
 ## Result
 
-![Pricing tier selection](images/02-asp-pricing-tier.png)
+![Pricing tiers with Basic B1 selected](images/07-scale-down-b1.png)
+
+*(Screenshot taken in [step 7f](07-deployment-slots.md#7f-clean-up), when the plan went back to B1. It shows every tier's size and price.)*
 
 ![App Service Plan overview](images/02-asp-overview.png)
 
