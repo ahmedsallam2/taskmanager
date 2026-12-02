@@ -46,6 +46,8 @@ flowchart LR
 | App Service Plan | `sallam-taskmanager-ASP` | Linux, Basic B1 (1 core, 1.75 GB RAM) |
 | Web App | `sallam-taskmanager-app` | Java 21, Java SE (embedded Tomcat) |
 | Managed Identity | Created by Deployment Center | Used by GitHub Actions to deploy (OIDC) |
+| SQL Server (logical) | `sallam-taskmanager-sql` | Central US. SQL + Entra authentication |
+| SQL Database | `taskmanager-db` | Free offer, General Purpose serverless, auto-pause at limit |
 
 All resources are tagged `project: task manager`.
 
@@ -57,7 +59,7 @@ All resources are tagged `project: task manager`.
 | 2 | [App Service Plan](docs/02-app-service-plan.md) | Plans vs apps, pricing tiers | ✅ Done |
 | 3 | [Web App](docs/03-web-app.md) | Runtime stacks, default domain, basic auth | ✅ Done |
 | 4 | [CI/CD from GitHub](docs/04-cicd-github.md) | Deployment Center, GitHub Actions, OIDC identity | ✅ Done |
-| 5 | Database | Azure SQL free offer, connection strings, app settings | ⏳ Next |
+| 5 | [Database](docs/05-database.md) | Azure SQL free offer, connection strings, app settings | ⏳ In progress |
 | 6 | Secrets without passwords | Managed Identity, Key Vault references | ⬜ |
 | 7 | Zero-downtime releases | Deployment slots, swap, slot settings | ⬜ |
 | 8 | Login | Easy Auth with Microsoft Entra ID | ⬜ |
