@@ -75,7 +75,8 @@ async function loadInfo() {
     const info = await request('/api/info');
     const where = info.instance === 'local' ? 'your machine' : 'App Service instance';
     const id = info.instance === 'local' ? '' : ` <code>${escapeHtml(info.instance.slice(0, 8))}</code>`;
-    el.instanceInfo.innerHTML = `Served by ${where}${id} · Java ${escapeHtml(info.javaVersion)} · ${escapeHtml(info.database)}`;
+    const release = info.release ? `<strong>Release ${escapeHtml(info.release)}</strong> · ` : '';
+    el.instanceInfo.innerHTML = `${release}Served by ${where}${id} · Java ${escapeHtml(info.javaVersion)} · ${escapeHtml(info.database)}`;
     el.statusDot.className = 'dot ok';
   } catch {
     el.instanceInfo.textContent = 'API not reachable';

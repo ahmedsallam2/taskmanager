@@ -5,6 +5,7 @@ import java.util.Map;
 
 import javax.sql.DataSource;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -12,9 +13,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class InfoController {
 
     private final DataSource dataSource;
+    private final String release;
 
-    public InfoController(DataSource dataSource) {
+    public InfoController(DataSource dataSource, @Value("${app.release}") String release) {
         this.dataSource = dataSource;
+        this.release = release;
     }
 
     // "/" serves the frontend (static/index.html), so the info lives here.
@@ -22,6 +25,7 @@ public class InfoController {
     public Map<String, String> info() {
         return Map.of(
                 "app", "taskmanager",
+                "release", release,
                 "instance", System.getenv().getOrDefault("WEBSITE_INSTANCE_ID", "local"),
                 "javaVersion", System.getProperty("java.version"),
                 "database", databaseName());
