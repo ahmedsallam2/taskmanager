@@ -72,13 +72,13 @@ jobs:
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_323EFAF782BA4C28BB7011C3EF9F88C8 }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_BCFDB359FA154FB489084D49AEF3EE2B }}
 
-      # Deploy to the staging slot, not production.
-      # Production is updated only by swapping staging into it after testing.
-      - name: Deploy to Azure Web App (staging slot)
+      # Deploys straight to production. The plan is back on Basic B1, which has no deployment slots.
+      # With a Premium plan, set slot-name to 'staging' and promote releases with a swap (see docs/07).
+      - name: Deploy to Azure Web App
         id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
         with:
           app-name: 'sallam-taskmanager-app'
-          slot-name: 'staging'
+          slot-name: 'Production'
           package: '*.jar'
           
