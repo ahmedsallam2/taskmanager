@@ -1,0 +1,103 @@
+# Task Manager on Azure App Service
+
+A hands-on project for learning **Azure App Service** end to end. A small Java (Spring Boot) task manager app is deployed to App Service, then extended step by step to cover the platform's main features: CI/CD, deployment slots, managed identity, Key Vault, a managed database, authentication, monitoring, autoscaling, and networking.
+
+Each step is documented in [`docs/`](docs/) with the concept, the exact Azure Portal settings, and screenshots.
+
+**Live app:** https://sallam-taskmanager-app-dcfdbsfpb8ghchgv.eastus-01.azurewebsites.net
+
+## Architecture
+
+Current state:
+
+```mermaid
+flowchart LR
+    dev[Developer<br/>VS Code] -- git push --> gh[GitHub repo]
+    gh -- GitHub Actions<br/>OIDC, no passwords --> app
+    user[Browser] -- HTTPS --> app
+    subgraph rg[Resource Group: sallam-RG]
+        subgraph plan[App Service Plan: sallam-taskmanager-ASP<br/>Linux, Basic B1]
+            app[Web App: sallam-taskmanager-app<br/>Java 21, Java SE]
+        end
+    end
+```
+
+Target state (after all phases):
+
+```mermaid
+flowchart LR
+    gh[GitHub Actions] -- deploy --> staging
+    user[Browser] --> auth[Easy Auth<br/>Microsoft Entra ID]
+    subgraph plan[App Service Plan]
+        auth --> prod[Web App: production slot]
+        staging[staging slot] -. swap .-> prod
+        job[WebJob: reminders]
+    end
+    prod -- Managed Identity --> kv[Key Vault]
+    prod -- Managed Identity --> sql[(Azure SQL Database)]
+    prod --> ai[Application Insights]
+```
+
+## Azure resources
+
+| Resource | Name | Notes |
+|---|---|---|
+| Resource Group | `sallam-RG` | East US |
+| App Service Plan | `sallam-taskmanager-ASP` | Linux, Basic B1 (1 core, 1.75 GB RAM) |
+| Web App | `sallam-taskmanager-app` | Java 21, Java SE (embedded Tomcat) |
+| Managed Identity | Created by Deployment Center | Used by GitHub Actions to deploy (OIDC) |
+
+All resources are tagged `project: task manager`.
+
+## Roadmap
+
+| # | Phase | Azure concepts | Status |
+|---|---|---|---|
+| 1 | [Resource Group](docs/01-resource-group.md) | Resource groups, tags, naming conventions | ✅ Done |
+| 2 | [App Service Plan](docs/02-app-service-plan.md) | Plans vs apps, pricing tiers | ✅ Done |
+| 3 | [Web App](docs/03-web-app.md) | Runtime stacks, default domain, basic auth | ✅ Done |
+| 4 | [CI/CD from GitHub](docs/04-cicd-github.md) | Deployment Center, GitHub Actions, OIDC identity | ✅ Done |
+| 5 | Database | Azure SQL free offer, connection strings, app settings | ⏳ Next |
+| 6 | Secrets without passwords | Managed Identity, Key Vault references | ⬜ |
+| 7 | Zero-downtime releases | Deployment slots, swap, slot settings | ⬜ |
+| 8 | Login | Easy Auth with Microsoft Entra ID | ⬜ |
+| 9 | Monitoring | Application Insights, Log stream, Health check | ⬜ |
+| 10 | Scaling | Scale up vs out, autoscale rules | ⬜ |
+| 11 | Background jobs | WebJobs | ⬜ |
+| 12 | Networking (optional) | VNet integration, private endpoints | ⬜ |
+
+## The application
+
+A REST API for tasks plus a small web frontend, packaged as a single JAR.
+
+| Path | What it is |
+|---|---|
+| `/` | Web frontend (served from `src/main/resources/static`) |
+| `/api/tasks` | REST API: `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` |
+| `/api/info` | Returns the App Service instance ID that served the request |
+
+**What the app needs from the platform**
+
+| Need | Value |
+|---|---|
+| Build artifact | `target/taskmanager-0.0.1-SNAPSHOT.jar` (built with `mvn package`) |
+| Runtime | Java 21, Java SE |
+| Port | Listens on 8080 locally; App Service routes traffic to it automatically |
+| Logs | Written to stdout, visible in App Service **Log stream** |
+| State | ⚠️ Kept in memory for now: lost on restart and not shared between instances. Moves to Azure SQL in phase 5. |
+
+### Run locally
+
+Requires JDK 21 and Maven.
+
+```bash
+mvn spring-boot:run
+```
+
+Then open http://localhost:8080.
+
+## Tech stack
+
+- Java 21, Spring Boot 4, Maven
+- Plain HTML, CSS and JavaScript (no build step)
+- Azure App Service (Linux), GitHub, GitHub Actions
