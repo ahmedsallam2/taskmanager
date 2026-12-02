@@ -1,10 +1,8 @@
 package com.example.taskmanager;
 
-import java.util.Collection;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.List;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -13,43 +11,51 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/tasks")
 public class TaskController {
 
-    // In-memory storage for now. Phase 2 replaces it with Azure SQL.
-    private final Map<Long, Task> tasks = new ConcurrentHashMap<>();
-    private final AtomicLong nextId = new AtomicLong(1);
+    private final TaskRepository tasks;
+
+    public TaskController(TaskRepository tasks) {
+        this.tasks = tasks;
+    }
 
     @GetMapping
-    public Collection<Task> list() {
-        return tasks.values();
+    public List<Task> list() {
+        return tasks.findAll(Sort.by("id"));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Task> get(@PathVariable Long id) {
-        Task task = tasks.get(id);
-        return task == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(task);
+        return ResponseEntity.of(tasks.findById(id));
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public Task create(@RequestBody Task body) {
-        Task task = new Task(nextId.getAndIncrement(), body.title(), false);
-        tasks.put(task.id(), task);
-        return task;
+    public ResponseEntity<Task> create(@RequestBody TaskRequest body) {
+        if (!body.hasTitle()) {
+            return ResponseEntity.badRequest().build();
+        }
+        Task saved = tasks.save(new Task(body.title().trim(), false));
+        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Task> update(@PathVariable Long id, @RequestBody Task body) {
-        if (!tasks.containsKey(id)) {
-            return ResponseEntity.notFound().build();
+    public ResponseEntity<Task> update(@PathVariable Long id, @RequestBody TaskRequest body) {
+        if (!body.hasTitle()) {
+            return ResponseEntity.badRequest().build();
         }
-        Task task = new Task(id, body.title(), Boolean.TRUE.equals(body.done()));
-        tasks.put(id, task);
-        return ResponseEntity.ok(task);
+        return tasks.findById(id)
+                .map(task -> {
+                    task.setTitle(body.title().trim());
+                    task.setDone(body.isDone());
+                    return ResponseEntity.ok(tasks.save(task));
+                })
+                .orElse(ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        return tasks.remove(id) == null
-                ? ResponseEntity.notFound().build()
-                : ResponseEntity.noContent().build();
+        if (!tasks.existsById(id)) {
+            return ResponseEntity.notFound().build();
+        }
+        tasks.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 }
