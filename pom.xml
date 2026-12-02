@@ -48,6 +48,15 @@
 			<scope>runtime</scope>
 		</dependency>
 
+		<!-- Lets the SQL driver log in with the web app's managed identity (no password).
+		     Used when the database URL contains authentication=ActiveDirectoryManagedIdentity. -->
+		<dependency>
+			<groupId>com.azure</groupId>
+			<artifactId>azure-identity</artifactId>
+			<version>1.16.2</version>
+			<scope>runtime</scope>
+		</dependency>
+
 		<!-- In-memory database used when no database URL is configured (local runs and tests) -->
 		<dependency>
 			<groupId>com.h2database</groupId>
