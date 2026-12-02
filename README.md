@@ -16,10 +16,14 @@ flowchart LR
     gh -- GitHub Actions<br/>OIDC, no passwords --> app
     user[Browser] -- HTTPS --> app
     subgraph rg[Resource Group: sallam-RG]
-        subgraph plan[App Service Plan: sallam-taskmanager-ASP<br/>Linux, Basic B1]
+        subgraph plan[App Service Plan: sallam-taskmanager-ASP<br/>Linux, Basic B1, East US]
             app[Web App: sallam-taskmanager-app<br/>Java 21, Java SE]
         end
+        subgraph sqlsrv[SQL Server: sallam-taskmanager-sql<br/>Central US]
+            db[(taskmanager-db<br/>free offer)]
+        end
     end
+    app -- "SQL login from App Settings<br/>(replaced by Managed Identity in step 6)" --> db
 ```
 
 Target state (after all phases):
@@ -59,8 +63,8 @@ All resources are tagged `project: task manager`.
 | 2 | [App Service Plan](docs/02-app-service-plan.md) | Plans vs apps, pricing tiers | ✅ Done |
 | 3 | [Web App](docs/03-web-app.md) | Runtime stacks, default domain, basic auth | ✅ Done |
 | 4 | [CI/CD from GitHub](docs/04-cicd-github.md) | Deployment Center, GitHub Actions, OIDC identity | ✅ Done |
-| 5 | [Database](docs/05-database.md) | Azure SQL free offer, connection strings, app settings | ⏳ In progress |
-| 6 | Secrets without passwords | Managed Identity, Key Vault references | ⬜ |
+| 5 | [Database](docs/05-database.md) | Azure SQL free offer, connection strings, app settings | ✅ Done |
+| 6 | Secrets without passwords | Managed Identity, Key Vault references | ⏳ Next |
 | 7 | Zero-downtime releases | Deployment slots, swap, slot settings | ⬜ |
 | 8 | Login | Easy Auth with Microsoft Entra ID | ⬜ |
 | 9 | Monitoring | Application Insights, Log stream, Health check | ⬜ |
@@ -76,7 +80,7 @@ A REST API for tasks plus a small web frontend, packaged as a single JAR.
 |---|---|
 | `/` | Web frontend (served from `src/main/resources/static`) |
 | `/api/tasks` | REST API: `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` |
-| `/api/info` | Returns the App Service instance ID that served the request |
+| `/api/info` | Returns the App Service instance ID that served the request and the connected database |
 
 **What the app needs from the platform**
 
@@ -86,7 +90,8 @@ A REST API for tasks plus a small web frontend, packaged as a single JAR.
 | Runtime | Java 21, Java SE |
 | Port | Listens on 8080 locally; App Service routes traffic to it automatically |
 | Logs | Written to stdout, visible in App Service **Log stream** |
-| State | ⚠️ Kept in memory for now: lost on restart and not shared between instances. Moves to Azure SQL in phase 5. |
+| State | Stored in Azure SQL, so the app is stateless |
+| Configuration | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` from App Settings. Without them the app uses an in-memory H2 database |
 
 ### Run locally
 
@@ -96,10 +101,11 @@ Requires JDK 21 and Maven.
 mvn spring-boot:run
 ```
 
-Then open http://localhost:8080.
+Then open http://localhost:8080. Locally the app uses an in-memory H2 database, so no database setup is needed.
 
 ## Tech stack
 
-- Java 21, Spring Boot 4, Maven
+- Java 21, Spring Boot 4, Spring Data JPA, Maven
+- Azure SQL Database (H2 locally)
 - Plain HTML, CSS and JavaScript (no build step)
 - Azure App Service (Linux), GitHub, GitHub Actions
