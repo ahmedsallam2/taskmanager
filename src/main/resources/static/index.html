@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div>
+        <h1>Tasks</h1>
+        <p class="summary" id="summary">Loading…</p>
+      </div>
+      <div class="progress" aria-hidden="true">
+        <svg viewBox="0 0 36 36">
+          <circle class="track" cx="18" cy="18" r="15.5"></circle>
+          <circle class="bar" id="progressBar" cx="18" cy="18" r="15.5"></circle>
+        </svg>
+        <span id="progressText">0%</span>
+      </div>
+    </header>
+
+    <form class="add" id="addForm" autocomplete="off">
+      <label class="sr-only" for="newTitle">New task</label>
+      <input id="newTitle" name="title" type="text" dir="auto" maxlength="200" placeholder="What needs to be done?" required>
+      <button type="submit" id="addBtn">Add</button>
+    </form>
+
+    <nav class="filters" aria-label="Filter tasks">
+      <button type="button" data-filter="all" class="active">All <span id="countAll">0</span></button>
+      <button type="button" data-filter="active">Active <span id="countActive">0</span></button>
+      <button type="button" data-filter="done">Done <span id="countDone">0</span></button>
+    </nav>
+
+    <ul class="list" id="list" aria-live="polite"></ul>
+
+    <div class="empty" id="empty" hidden>
+      <p class="empty-title" id="emptyTitle">No tasks yet</p>
+      <p class="empty-text" id="emptyText">Add your first task above. Double-click a task to rename it.</p>
+    </div>
+
+    <footer class="foot">
+      <span class="dot" id="statusDot"></span>
+      <span id="instanceInfo">Connecting to API…</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
