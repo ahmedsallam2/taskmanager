@@ -4,12 +4,13 @@
 
 Remove the database password. After step 5 the password sat in the App Settings, where anyone with access to the web app could read it, and rotating it meant updating every place it was stored. Here the web app logs in to Azure SQL with its own identity and no secret exists anywhere.
 
-The step has four parts:
+The step has five parts:
 
 1. **App change:** add the library the SQL driver needs to use an identity ✅
 2. **6a.** Turn on the web app's managed identity ✅
 3. **6b.** Create a database user for that identity and grant it permissions ✅
 4. **6c.** Switch the App Settings to identity login and delete the password ✅
+5. **6d.** Disable SQL passwords on the server completely ✅
 
 ## Concept
 
@@ -129,10 +130,46 @@ The app reads the existing tasks and saves new ones, connected to Microsoft SQL 
 | Readable by anyone with access to the web app | Nothing to read |
 | Manual rotation in every place it is stored | Short-lived tokens, renewed automatically |
 | Logs in as `sqladmin`, admin of the whole server | Logs in as a user with read, write and DDL on one database only |
+| SQL passwords accepted by the server | Only Microsoft Entra logins accepted (after 6d) |
 
-## Remaining risk
+## 6d. Microsoft Entra authentication only
 
-The `sqladmin` SQL login still works on the server. The app no longer uses it, but anyone who knows the password can connect, and the firewall allows all Azure traffic. The fix is to set the server to **Microsoft Entra authentication only**, which disables SQL logins and passwords completely.
+### Why
+
+After 6c the app no longer used a password, but the `sqladmin` SQL login still worked on the server. Anyone who knew the password could connect, and the firewall allows all Azure traffic.
+
+Setting the server to **Microsoft Entra authentication only** disables SQL logins completely. Every login then goes through Entra ID, either as a managed identity or as a user account with MFA, conditional access and sign-in logs. It is the database equivalent of `PasswordAuthentication no` in `sshd_config`.
+
+| Login method | Before | After |
+|---|---|---|
+| SQL authentication (`sqladmin` + password) | Allowed | **Refused** |
+| Microsoft Entra (managed identity, user accounts) | Allowed | Allowed |
+
+### Settings
+
+SQL **server** `sallam-taskmanager-sql` → **Settings** → **Microsoft Entra ID**
+
+| Field | Value | Why |
+|---|---|---|
+| Microsoft Entra admin | Unchanged (the developer's account) | The only way left to administer the server. Removing it would lock everyone out of admin tasks |
+| Support only Microsoft Entra authentication for this server | ✅ Checked | Disables SQL logins |
+
+![Entra-only authentication enabled](images/06-sql-entra-only.png)
+
+**Rollback:** uncheck the box and save. SQL logins work again.
+
+### Tests
+
+| Test | Expected | Result |
+|---|---|---|
+| App reads and writes tasks | Works, since it logs in with its managed identity | ✅ New task saved |
+| `sqladmin` logs in from the Query editor (**negative test**) | Refused | ✅ Refused |
+
+A negative test checks that what was locked is actually locked:
+
+![SQL login refused](images/06-sql-login-refused.png)
+
+The `sqladmin` password is now useless, even if it leaks.
 
 ## About Key Vault
 

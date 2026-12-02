@@ -50,7 +50,7 @@ flowchart LR
 | Web App | `sallam-taskmanager-app` | Java 21, Java SE (embedded Tomcat) |
 | Managed Identity (user-assigned) | Created by Deployment Center | Used by GitHub Actions to deploy (OIDC) |
 | Managed Identity (system-assigned) | On `sallam-taskmanager-app` | Used by the app to log in to Azure SQL |
-| SQL Server (logical) | `sallam-taskmanager-sql` | Central US. SQL + Entra authentication |
+| SQL Server (logical) | `sallam-taskmanager-sql` | Central US. Microsoft Entra authentication only (no SQL passwords) |
 | SQL Database | `taskmanager-db` | Free offer, General Purpose serverless, auto-pause at limit |
 
 All resources are tagged `project: task manager`.
