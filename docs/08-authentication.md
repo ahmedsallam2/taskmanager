@@ -118,4 +118,6 @@ This only shows up with a real sign-in on Azure, which is why testing in the rea
 
 ## Known gap
 
-API calls without a session get **403** when they send `X-Requested-With`, but the page only reloads on **401**. When a session expires, the page shows an error message instead of going back to the sign-in page. Planned fix: treat 403 the same as 401.
+API calls without a session get **403** when they send `X-Requested-With`, but the page only reloaded on **401**. When a session expired, the page showed an error message instead of going back to the sign-in page.
+
+✅ **Fixed in Release 6** ([step 9](09-monitoring.md#app-change-release-6)): the page reloads on 403 as well as 401.

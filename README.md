@@ -17,29 +17,18 @@ flowchart LR
     user[Browser] -- "HTTPS, sign-in with<br/>GBG account (Easy Auth)" --> app
     subgraph rg[Resource Group: sallam-RG]
         subgraph plan[App Service Plan: sallam-taskmanager-ASP<br/>Linux, Basic B1, East US]
-            app[Web App: sallam-taskmanager-app<br/>Java 21, Java SE]
+            app[Web App: sallam-taskmanager-app<br/>Java 21, Java SE<br/>Health check: /health]
         end
         subgraph sqlsrv[SQL Server: sallam-taskmanager-sql<br/>Central US]
             db[(taskmanager-db<br/>free offer)]
         end
+        ai[Application Insights:<br/>sallam-taskmanager-ai]
     end
     app -- "Managed Identity<br/>no password" --> db
+    app -- telemetry --> ai
 ```
 
-Target state (after all phases):
-
-```mermaid
-flowchart LR
-    gh[GitHub Actions] -- deploy --> staging
-    user[Browser] --> auth[Easy Auth<br/>Microsoft Entra ID]
-    subgraph plan[App Service Plan]
-        auth --> prod[Web App: production slot]
-        staging[staging slot] -. swap .-> prod
-        job[WebJob: reminders]
-    end
-    prod -- Managed Identity --> sql[(Azure SQL Database)]
-    prod --> ai[Application Insights]
-```
+During steps 7 and 10 the plan ran on Premium v3 P0v3 with a **staging slot** (releases promoted by swap) and **autoscale**. Both were removed when the plan went back to Basic B1, which supports neither.
 
 ## Azure resources
 
@@ -53,6 +42,8 @@ flowchart LR
 | App registration | `sallam-taskmanager-auth` | Microsoft Entra ID. Used by Easy Auth for sign-in (single tenant) |
 | SQL Server (logical) | `sallam-taskmanager-sql` | Central US. Microsoft Entra authentication only (no SQL passwords) |
 | SQL Database | `taskmanager-db` | Free offer, General Purpose serverless, auto-pause at limit |
+| Application Insights | `sallam-taskmanager-ai` | East US. Java agent, daily cap 0.1 GB |
+| Log Analytics workspace | Default workspace (East US) | Storage behind Application Insights |
 
 All resources are tagged `project: task manager`.
 
@@ -68,7 +59,7 @@ All resources are tagged `project: task manager`.
 | 6 | [Passwordless database access](docs/06-managed-identity.md) | Managed Identity, control vs data plane, least privilege | ✅ Done |
 | 7 | [Zero-downtime releases](docs/07-deployment-slots.md) | Scale up, deployment slots, swap, rollback, incident response | ✅ Done |
 | 8 | [Sign-in](docs/08-authentication.md) | Easy Auth with Microsoft Entra ID, single tenant | ✅ Done |
-| 9 | Monitoring | Application Insights, Log stream, Health check | ⏳ Next |
+| 9 | [Monitoring](docs/09-monitoring.md) | Health check, Application Insights, golden signals | ✅ Done |
 | 10 | [Scaling](docs/10-scaling.md) | Scale out, load balancing, rule-based autoscale | ✅ Done (with step 7, while on Premium) |
 | 11 | Background jobs | WebJobs | ⬜ |
 | 12 | Networking (optional) | VNet integration, private endpoints | ⬜ |
@@ -83,6 +74,7 @@ A REST API for tasks plus a small web frontend, packaged as a single JAR.
 | `/` | Web frontend (served from `src/main/resources/static`) |
 | `/api/tasks` | REST API: `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` |
 | `/api/info` | Returns the release number, the App Service instance ID that served the request, the connected database, and the signed-in user |
+| `/health` | Health check endpoint. Returns `{"status":"UP"}` without querying the database |
 
 **What the app needs from the platform**
 
@@ -95,6 +87,7 @@ A REST API for tasks plus a small web frontend, packaged as a single JAR.
 | State | Stored in Azure SQL, so the app is stateless and scales out to any number of instances |
 | Release number | `app.release` in `application.properties`, shown in `/api/info` and the page footer |
 | Sign-in | Done by Easy Auth in front of the app. The app reads the user from `X-MS-CLIENT-PRINCIPAL-NAME` and allows request headers up to 64 KB |
+| Health | App Service calls `/health` every minute. Telemetry goes to Application Insights through the Java agent, with no code change |
 | Configuration | `SPRING_DATASOURCE_URL` from App Settings, with `authentication=ActiveDirectoryManagedIdentity`. Without it the app uses an in-memory H2 database |
 | Identity | System-assigned managed identity, mapped to a database user with read, write and DDL roles |
 

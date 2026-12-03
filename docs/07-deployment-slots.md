@@ -181,8 +181,10 @@ The SQL driver could not use the library that fetches the managed identity token
 The SQL driver reports "Failed to load MSAL4J" for any class-loading failure inside the authentication library and drops the original exception, so the logs had no `Caused by:` line. The failure was tied to that one build: the same code built again works.
 
 **How it would be caught next time:**
-- **Health check** ([step 9](../README.md#roadmap)) would mark the instance unhealthy and restart or replace it automatically.
-- **Application Insights** (step 9) records full exception details, including the inner cause.
+- **Health check** ([step 9](09-monitoring.md#9a-health-check)) would mark the instance unhealthy and restart or replace it automatically.
+- **Application Insights** ([step 9](09-monitoring.md#9b-application-insights)) records full exception details, including the inner cause.
+
+**Update from step 9:** a second, self-healing startup failure happened after a later deploy, and the Application map showed managed identity token requests taking about 9 seconds. A slow or failing token request at startup is now the leading hypothesis. See [A clue: slow managed identity tokens](09-monitoring.md#a-clue-slow-managed-identity-tokens).
 
 ### Lessons
 
