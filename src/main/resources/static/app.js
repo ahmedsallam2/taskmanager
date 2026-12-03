@@ -25,6 +25,8 @@ const el = {
   filters: document.querySelectorAll('.filters button'),
   instanceInfo: document.getElementById('instanceInfo'),
   statusDot: document.getElementById('statusDot'),
+  userBar: document.getElementById('userBar'),
+  userName: document.getElementById('userName'),
   toast: document.getElementById('toast'),
 };
 
@@ -32,9 +34,15 @@ const el = {
 
 async function request(url, options = {}) {
   const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json' },
+    // X-Requested-With makes Easy Auth answer 401 instead of redirecting an API call to the login page.
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
     ...options,
   });
+  if (res.status === 401) {
+    // The sign-in session expired: reload the page so App Service sends the user to sign in again.
+    window.location.reload();
+    throw new Error('Signed out');
+  }
   if (!res.ok) {
     throw new Error(`${options.method || 'GET'} ${url} failed with ${res.status}`);
   }
@@ -78,6 +86,10 @@ async function loadInfo() {
     const release = info.release ? `<strong>Release ${escapeHtml(info.release)}</strong> · ` : '';
     el.instanceInfo.innerHTML = `${release}Served by ${where}${id} · Java ${escapeHtml(info.javaVersion)} · ${escapeHtml(info.database)}`;
     el.statusDot.className = 'dot ok';
+    if (info.user) {
+      el.userName.textContent = info.user;
+      el.userBar.hidden = false;
+    }
   } catch {
     el.instanceInfo.textContent = 'API not reachable';
     el.statusDot.className = 'dot err';
