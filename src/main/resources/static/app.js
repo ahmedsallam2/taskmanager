@@ -38,8 +38,9 @@ async function request(url, options = {}) {
     headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
     ...options,
   });
-  if (res.status === 401) {
+  if (res.status === 401 || res.status === 403) {
     // The sign-in session expired: reload the page so App Service sends the user to sign in again.
+    // Easy Auth answers 403 (not 401) to API calls that send X-Requested-With, so both count.
     window.location.reload();
     throw new Error('Signed out');
   }
