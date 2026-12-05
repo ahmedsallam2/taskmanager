@@ -43,13 +43,32 @@ Portal → **App Services** → **+ Create** → **Web App**
 
 ## Review
 
-![Review page](images/03-webapp-review.png)
+The review page summarized the choices above and showed one more setting: **Basic authentication: Disabled**.
 
 ### Basic authentication: Disabled
 
-The review page shows **Basic authentication: Disabled**. This blocks deployments that use a username and password: FTP and the older "publish profile" with a stored password.
+This blocks deployments that use a username and password: FTP and the older "publish profile" with a stored password.
 
 This is the secure default. Deployments use an **identity** instead (OIDC from GitHub Actions, set up in step 4), much like disabling password SSH and allowing key-based login only.
+
+### Security defaults in the configuration
+
+Web App → **Settings** → **Configuration** → **General settings** shows the defaults the web app was created with:
+
+![Platform settings](images/03-webapp-config-platform.png)
+
+| Setting | Value | Meaning |
+|---|---|---|
+| SCM / FTP Basic Auth Publishing Credentials | Off | No password-based deployment (see above) |
+| FTP state | FTPS only | If FTP were used, only encrypted FTPS would be allowed |
+| Always on | On | Keeps the app loaded even with no traffic, so the first request after a quiet period is not slow. Not available on Free |
+
+![HTTPS and TLS settings](images/03-webapp-config-tls.png)
+
+| Setting | Value | Meaning |
+|---|---|---|
+| HTTPS only | On | HTTP requests are redirected to HTTPS |
+| Minimum inbound TLS version | 1.2 | Older, weaker TLS versions are refused |
 
 ## Result
 
