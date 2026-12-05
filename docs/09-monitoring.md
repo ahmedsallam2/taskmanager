@@ -173,8 +173,89 @@ Getting a managed identity token took about **9 seconds** per call. It normally 
 
 **Next time it happens:** Application Insights → **Failures** → **Exceptions** shows the full exception with its inner cause, which the step 7 logs did not have.
 
+## Incident: free database allowance used up
+
+### Symptom
+
+After the deploy that merged the documentation (13:27 UTC, December 5), the site answered **503**.
+
+### Evidence from Application Insights
+
+Application Insights → **Failures** → **Exceptions**, last 24 hours:
+
+| Exception | Count | Meaning |
+|---|---|---|
+| `SQLServerException` | **1,120**, at a steady rate all night | Every database connection was refused |
+| `BeanCreationException` | 3 | The app failing to start |
+
+The sample exception gave the cause directly:
+
+> This database has reached the monthly free amount allowance for the month of December 2026 and is paused for the remainder of the month. The free amount will renew at 12:00 AM (UTC) on January 01, 2027.
+
+The database **Overview** confirmed it: **Status: Paused**, **0 vCore seconds remaining**.
+
+### Root cause
+
+1. The free offer gives **100,000 vCore-seconds per month** and relies on the database **auto-pausing** when it is not used.
+2. Spring Boot's connection pool (HikariCP) keeps **10 connections open at all times** by default.
+3. Azure SQL serverless counts an open connection, even an idle one, as activity. **The database never paused** and ran 24/7.
+4. At the minimum size, 100,000 vCore-seconds last about **55 hours**. The database was created on December 2, so the allowance ran out on December 5.
+5. With "Auto-pause when the limit is reached" chosen in [step 5](05-database.md), the database paused until January 1.
+
+The site kept answering while the app was running, because the page and `/health` do not need the database. When the deploy restarted the app, it needed the database to **start** and could not reach it, so App Service answered 503.
+
+The `/health` endpoint was designed not to touch the database so it could sleep. The **connection pool** kept it awake anyway.
+
+### Fix (Release 7)
+
+| Change | Effect |
+|---|---|
+| `spring.datasource.hikari.minimum-idle=0` and `idle-timeout=60000` | Idle connections close after 1 minute, so the database can auto-pause when nobody uses the app |
+| `spring.datasource.hikari.initialization-fail-timeout=-1` | The pool does not open a connection at startup |
+| `DatabaseStartupConfig`: dialect chosen from the URL, no JDBC metadata access at startup | Hibernate no longer connects at startup to detect the database type |
+| `DatabaseStartupConfig`: schema not touched at startup on Azure SQL (`hbm2ddl.auto=none`); H2 still creates its table | Hibernate no longer connects at startup to create or update tables |
+
+Tested locally against a database that refuses connections:
+
+| Check | Before | After |
+|---|---|---|
+| App starts | ❌ `BeanCreationException`, process exits | ✅ |
+| Page `/` | — | 200 |
+| `/health` | — | `{"status":"UP"}`, also after database errors |
+| `/api/tasks` | — | 500 (database down, app still up) |
+
+The app now fails **gracefully**: a database problem breaks only the requests that need the database, not the whole site.
+
+### Schema on a new database
+
+Since the app no longer creates its table on Azure SQL, a new database needs the table created once, the way a migration script would, in the **Query editor**:
+
+```sql
+CREATE TABLE tasks (
+    id    BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    title VARCHAR(200) NOT NULL,
+    done  BIT NOT NULL
+);
+```
+
+This also means the app identity no longer needs `db_ddladmin` ([step 6](06-managed-identity.md#6b-database-user-for-the-identity)). It can be removed for least privilege:
+
+```sql
+ALTER ROLE db_ddladmin DROP MEMBER [sallam-taskmanager-app];
+```
+
+### Status
+
+The existing database stays paused until **January 1, 2027**. In production a paid tier would be used, so the free allowance would not apply. The fix still matters there:
+
+- On a **paid serverless** database, the pool keeping it awake means **paying for it 24/7** with no users.
+- On **any tier**, an app that cannot start without its database turns a short database problem into a full outage.
+
 ## Lessons
 
 1. **Liveness checks must be cheap.** A health check that touches the database can cost money, wake paused resources and fail for reasons that have nothing to do with the app.
 2. **Monitoring finds what you were not looking for.** The Application map exposed slow token requests, a possible lead on an incident that the logs could not explain.
 3. **Monitoring data costs money.** Set a daily cap, especially on a shared subscription.
+4. **Framework defaults assume always-on infrastructure.** A connection pool that is harmless on a normal database kept a serverless one awake and used up its budget.
+5. **Don't make startup depend on dependencies.** The app should start, report healthy, and fail only the requests that need what is missing.
+6. **Exceptions tell you the cause; status pages tell you the symptom.** Application Insights named the problem in one click, where the step 7 logs could not.
