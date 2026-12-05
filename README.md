@@ -47,23 +47,30 @@ During steps 7 and 10 the plan ran on Premium v3 P0v3 with a **staging slot** (r
 
 All resources are tagged `project: task manager`.
 
-## Roadmap
+## Project steps
 
-| # | Phase | Azure concepts | Status |
-|---|---|---|---|
-| 1 | [Resource Group](docs/01-resource-group.md) | Resource groups, tags, naming conventions | ✅ Done |
-| 2 | [App Service Plan](docs/02-app-service-plan.md) | Plans vs apps, pricing tiers | ✅ Done |
-| 3 | [Web App](docs/03-web-app.md) | Runtime stacks, default domain, basic auth | ✅ Done |
-| 4 | [CI/CD from GitHub](docs/04-cicd-github.md) | Deployment Center, GitHub Actions, OIDC identity | ✅ Done |
-| 5 | [Database](docs/05-database.md) | Azure SQL free offer, connection strings, app settings | ✅ Done |
-| 6 | [Passwordless database access](docs/06-managed-identity.md) | Managed Identity, control vs data plane, least privilege | ✅ Done |
-| 7 | [Zero-downtime releases](docs/07-deployment-slots.md) | Scale up, deployment slots, swap, rollback, incident response | ✅ Done |
-| 8 | [Sign-in](docs/08-authentication.md) | Easy Auth with Microsoft Entra ID, single tenant | ✅ Done |
-| 9 | [Monitoring](docs/09-monitoring.md) | Health check, Application Insights, golden signals | ✅ Done |
-| 10 | [Scaling](docs/10-scaling.md) | Scale out, load balancing, rule-based autoscale | ✅ Done (with step 7, while on Premium) |
-| 11 | Background jobs | WebJobs | ⬜ |
-| 12 | Networking (optional) | VNet integration, private endpoints | ⬜ |
-| 13 | Secrets (optional) | Key Vault references, for secrets an identity can't replace | ⬜ |
+| # | Step | Azure concepts |
+|---|---|---|
+| 1 | [Resource Group](docs/01-resource-group.md) | Resource groups, tags, naming conventions |
+| 2 | [App Service Plan](docs/02-app-service-plan.md) | Plans vs apps, pricing tiers |
+| 3 | [Web App](docs/03-web-app.md) | Runtime stacks, default domain, security defaults |
+| 4 | [CI/CD from GitHub](docs/04-cicd-github.md) | Deployment Center, GitHub Actions, OIDC identity |
+| 5 | [Database](docs/05-database.md) | Azure SQL free offer, App Settings, stateless apps |
+| 6 | [Passwordless database access](docs/06-managed-identity.md) | Managed Identity, control vs data plane, least privilege |
+| 7 | [Zero-downtime releases](docs/07-deployment-slots.md) | Scale up, deployment slots, swap, rollback, incident response |
+| 8 | [Sign-in](docs/08-authentication.md) | Easy Auth with Microsoft Entra ID, single tenant |
+| 9 | [Monitoring](docs/09-monitoring.md) | Health check, Application Insights, golden signals, incident response |
+| 10 | [Scaling](docs/10-scaling.md) | Scale out, load balancing, rule-based autoscale (done together with step 7, on Premium) |
+
+### Incidents
+
+Real problems met along the way, each written up with evidence, cause and fix:
+
+| Incident | Where |
+|---|---|
+| Production down (503) after a restart, recovered with a slot swap | [Step 7](docs/07-deployment-slots.md#incident-production-down-503) |
+| 400 Bad Request after sign-in: Easy Auth headers too large for Tomcat | [Step 8](docs/08-authentication.md#problem-400-bad-request-after-sign-in) |
+| Free database allowance used up by the connection pool, site down | [Step 9](docs/09-monitoring.md#incident-free-database-allowance-used-up) |
 
 ## The application
 

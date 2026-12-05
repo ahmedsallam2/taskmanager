@@ -173,4 +173,4 @@ The `sqladmin` password is now useless, even if it leaks.
 
 ## About Key Vault
 
-The original roadmap paired this step with **Key Vault references**: keeping the password in Key Vault and pointing the App Setting at it. Removing the secret entirely is better than storing it safely, so Key Vault was not needed here. It stays an option for secrets that cannot be replaced by an identity, such as third-party API keys.
+A common alternative is **Key Vault references**: keeping the password in Key Vault and pointing the App Setting at it. Removing the secret entirely is better than storing it safely, so Key Vault was not needed here. It stays an option for secrets that cannot be replaced by an identity, such as third-party API keys.

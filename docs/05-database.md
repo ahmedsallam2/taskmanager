@@ -50,7 +50,7 @@ Portal → **SQL databases** → **+ Create** → **Apply offer**
 | Connectivity | Public endpoint | |
 | Allow Azure services and resources to access this server | Yes | Lets the web app reach the database |
 
-> ⚠️ "Allow Azure services" allows connections from **any** Azure resource, including other customers'. Only the login protects the server. Fine for learning; replaced with a private endpoint in the networking step.
+> ⚠️ "Allow Azure services" allows connections from **any** Azure resource, including other customers'. Only the login protects the server. Fine for learning; in production the server would be closed to the internet and reached through a VNet and a private endpoint.
 
 **Security**
 

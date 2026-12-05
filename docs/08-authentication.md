@@ -58,7 +58,7 @@ Web App → **Settings** → **Authentication** → **Add identity provider**
 | Client secret | Stored in the App Setting `MICROSOFT_PROVIDER_AUTHENTICATION_SECRET` |
 | Redirect URI `https://<app>/.auth/login/aad/callback` | On the app registration |
 
-> ⚠️ The client secret brings a secret back into the App Settings, after [step 6](06-managed-identity.md) removed the database password. Unlike the database login, this secret cannot simply be replaced by the app's managed identity in this setup. It is the kind of secret that belongs in **Key Vault** (optional step 13), and it expires: it must be renewed before the 180 days run out, or sign-in stops working.
+> ⚠️ The client secret brings a secret back into the App Settings, after [step 6](06-managed-identity.md) removed the database password. Unlike the database login, this secret cannot simply be replaced by the app's managed identity in this setup. In production it would belong in **Key Vault**, referenced from the App Setting. It also expires: it must be renewed before the 180 days run out, or sign-in stops working.
 
 ## Tests
 
