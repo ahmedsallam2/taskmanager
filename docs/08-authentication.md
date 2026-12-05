@@ -2,7 +2,7 @@
 
 ## Goal
 
-Until this step, anyone on the internet who knew the URL could open the app and add or delete tasks. Now only accounts from the **GBG Academy Cloud** tenant can use it.
+Until this step, anyone on the internet who knew the URL could open the app and add or delete tasks. Now only accounts from the organization's own **Microsoft Entra ID tenant** can use it.
 
 ## Concept
 
@@ -44,7 +44,7 @@ Web App → **Settings** → **Authentication** → **Add identity provider**
 | App registration type | Create new app registration | Azure registers the app in Entra ID so it can request sign-ins |
 | Name | `sallam-taskmanager-auth` | Name of the app registration |
 | Client secret expiration | 180 days (default) | The secret Easy Auth uses to talk to Entra ID |
-| Supported account types | **Current tenant - Single tenant** | Only GBG Academy Cloud accounts. Any other account is refused |
+| Supported account types | **Current tenant - Single tenant** | Only accounts from the organization's tenant. Any other account is refused |
 | Restrict access | **Require authentication** | Nobody reaches the app without signing in |
 | Unauthenticated requests | HTTP 302 Found redirect | Browsers are sent to the sign-in page automatically |
 | Token store | On | Keeps the user's tokens so the app could call other APIs on their behalf |
@@ -64,17 +64,17 @@ Web App → **Settings** → **Authentication** → **Add identity provider**
 
 ### Signed in
 
-After signing in with a GBG Academy Cloud account, the app shows the user and a **Sign out** button:
+After signing in with an organization account, the app shows the user and a **Sign out** button:
 
 ![Signed in](images/08-signed-in.png)
 
 ### Account from another tenant (negative test)
 
-The browser first picked an account from a different tenant (`@GBGAcademy.net`). Entra ID refused it:
+The browser first picked an account from a different tenant (another company domain). Entra ID refused it:
 
-> Selected user account does not exist in tenant 'GBG Academy Cloud' and cannot access the application … The account needs to be added as an external user in the tenant first.
+> Selected user account does not exist in tenant '…' and cannot access the application … The account needs to be added as an external user in the tenant first.
 
-This is the **Single tenant** setting working as intended. Signing in again with the `@gbgacademy.cloud` account succeeded.
+This is the **Single tenant** setting working as intended. Signing in again with an account from the app's own tenant succeeded.
 
 ### No sign-in at all (negative test)
 

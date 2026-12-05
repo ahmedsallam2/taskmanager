@@ -14,7 +14,7 @@ Current state:
 flowchart LR
     dev[Developer<br/>VS Code] -- git push --> gh[GitHub repo]
     gh -- GitHub Actions<br/>OIDC, no passwords --> app
-    user[Browser] -- "HTTPS, sign-in with<br/>GBG account (Easy Auth)" --> app
+    user[Browser] -- "HTTPS, sign-in with<br/>organization account (Easy Auth)" --> app
     subgraph rg[Resource Group: sallam-RG]
         subgraph plan[App Service Plan: sallam-taskmanager-ASP<br/>Linux, Basic B1, East US]
             app[Web App: sallam-taskmanager-app<br/>Java 21, Java SE<br/>Health check: /health]
